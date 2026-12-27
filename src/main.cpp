@@ -378,6 +378,14 @@ void renderFrame(float dtSec) {
 
 // ---------- Serial JSON Protocol ----------
 
+void sendJsonLine(const JsonDocument &doc) {
+    String out;
+    serializeJson(doc, out);
+    out += '\n';
+    Serial.write(reinterpret_cast<const uint8_t *>(out.c_str()), out.length());
+    Serial.flush();
+}
+
 void sendConfigJson(const char *type) {
     JsonDocument doc;
     doc["type"] = type;
@@ -391,16 +399,14 @@ void sendConfigJson(const char *type) {
     doc["brightness"] = cfg.brightness;
     doc["rotation"] = cfg.rotation;
     doc["battery_v"] = roundf(readBatteryVoltage() * 100.0f) / 100.0f;
-    serializeJson(doc, Serial);
-    Serial.println();
+    sendJsonLine(doc);
 }
 
 void sendErrorJson(const char *message) {
     JsonDocument doc;
     doc["type"] = "error";
     doc["message"] = message;
-    serializeJson(doc, Serial);
-    Serial.println();
+    sendJsonLine(doc);
 }
 
 void handleSerialCommand(const String &line) {
@@ -418,8 +424,7 @@ void handleSerialCommand(const String &line) {
         JsonDocument res;
         res["type"] = "pong";
         res["version"] = FIRMWARE_VERSION;
-        serializeJson(res, Serial);
-        Serial.println();
+        sendJsonLine(res);
         return;
     }
 
