@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>T-Display-S3 Hair Clip Controller</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d14;
+      --surface: #141826;
+      --surface-2: #1c2235;
+      --border: #2a3350;
+      --text: #f3f5fc;
+      --muted: #9aa5c4;
+      --accent: #ff2e97;
+      --accent-hover: #ff4fa8;
+      --ok: #2ee59d;
+      --warn: #ffb84d;
+      --err: #ff5c77;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #181d33 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .connection-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.connected { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .dot.error { background: var(--err); }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 15px;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: #4a5a8a;
+      background: #242c44;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .preview-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bezel {
+      background: #050608;
+      border: 3px solid #2c344c;
+      border-radius: 18px;
+      padding: 12px 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      max-width: 100%;
+    }
+
+    canvas#preview {
+      display: block;
+      width: min(100%, 480px);
+      aspect-ratio: 320 / 170;
+      border-radius: 6px;
+      background: #000;
+    }
+
+    .preview-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    @media (min-width: 680px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    input[type="text"] {
+      width: 100%;
+      font: inherit;
+      font-size: 1.05rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .chip {
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      border-radius: 999px;
+      background: #1a2033;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 8px;
+    }
+
+    .mode-btn {
+      padding: 10px 8px;
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      background: rgba(255, 46, 151, 0.18);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .color-picker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    input[type="color"] {
+      width: 30px;
+      height: 26px;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .segmented {
+      display: inline-grid;
+      grid-auto-flow: column;
+      gap: 6px;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: rgba(255, 46, 151, 0.18);
+      border-color: var(--accent);
+    }
+
+    .banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 184, 77, 0.12);
+      border: 1px solid rgba(255, 184, 77, 0.45);
+      color: #ffd99c;
+      font-size: 0.9rem;
+    }
+
+    .banner[hidden] { display: none; }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .toast {
+      font-size: 0.86rem;
+      color: var(--ok);
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>T-Display-S3 Hair Clip</h1>
+        <p class="subtitle">Edit text, animations, colors, and brightness over USB (Web Serial)</p>
+      </div>
+      <div class="btn-row">
+        <button id="connectBtn" class="btn-primary" type="button">Connect via USB</button>
+        <button id="disconnectBtn" type="button" hidden>Disconnect</button>
+      </div>
+    </header>
+
+    <div id="unsupportedBanner" class="banner" hidden>
+      Web Serial is not supported in this browser. Open this page in <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> on desktop to connect to your T-Display-S3 over USB. (You can still preview animations below.)
+    </div>
+
+    <section class="card connection-bar" aria-live="polite">
+      <div class="status-pill">
+        <span id="statusDot" class="dot" aria-hidden="true"></span>
+        <span id="statusText">Not connected — plug in your T-Display-S3 via USB-C and click Connect.</span>
+      </div>
+      <div class="preview-meta">
+        <span id="fwBadge">FW: —</span>
+        <span id="batBadge">Battery: —</span>
+      </div>
+    </section>
+
+    <section class="card preview-shell" aria-label="Live display preview">
+      <div class="bezel">
+        <canvas id="preview" width="320" height="170"></canvas>
+      </div>
+      <div class="preview-meta">
+        <span>320 × 170 live preview</span>
+        <span>Button 1 on board: cycle animation</span>
+        <span>Button 2 on board: flip 180°</span>
+      </div>
+    </section>
+
+    <section class="card grid" aria-label="Display settings">
+      <div class="field">
+        <div class="field-header">
+          <label for="textInput">Display Text</label>
+          <span id="charCount" class="hint">12 / 120</span>
+        </div>
+        <input id="textInput" type="text" maxlength="120" value="HELLO WORLD!" autocomplete="off" spellcheck="false">
+        <div class="chips" aria-label="Quick presets">
+          <button type="button" class="chip" data-preset="HELLO WORLD!">HELLO WORLD!</button>
+          <button type="button" class="chip" data-preset="MAIN CHARACTER">MAIN CHARACTER</button>
+          <button type="button" class="chip" data-preset="PARTY MODE">PARTY MODE</button>
+          <button type="button" class="chip" data-preset="DO NOT DISTURB">DO NOT DISTURB</button>
+          <button type="button" class="chip" data-preset="VIBE CHECK">VIBE CHECK</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Animation</label>
+        <div class="mode-grid" role="group" aria-label="Animation mode">
+          <button type="button" class="mode-btn" data-mode="scroll" aria-pressed="true">Scroll</button>
+          <button type="button" class="mode-btn" data-mode="flash" aria-pressed="false">Flash</button>
+          <button type="button" class="mode-btn" data-mode="rainbow" aria-pressed="false">Rainbow</button>
+          <button type="button" class="mode-btn" data-mode="pulse" aria-pressed="false">Pulse</button>
+          <button type="button" class="mode-btn" data-mode="bounce" aria-pressed="false">Bounce</button>
+          <button type="button" class="mode-btn" data-mode="sparkle" aria-pressed="false">Sparkle</button>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="field">
+          <label>Colors</label>
+          <div class="color-row">
+            <label class="color-picker">
+              <input id="fgInput" type="color" value="#ff2e97" aria-label="Text color">
+              <span>Text</span>
+            </label>
+            <label class="color-picker">
+              <input id="bgInput" type="color" value="#000000" aria-label="Background color">
+              <span>Background</span>
+            </label>
+          </div>
+          <div class="chips" aria-label="Color themes">
+            <button type="button" class="chip" data-fg="#ff2e97" data-bg="#000000">Neon Pink</button>
+            <button type="button" class="chip" data-fg="#00f0ff" data-bg="#000814">Cyber Cyan</button>
+            <button type="button" class="chip" data-fg="#39ff14" data-bg="#000000">Matrix Lime</button>
+            <button type="button" class="chip" data-fg="#ffd000" data-bg="#1a0b2e">Gold Glow</button>
+            <button type="button" class="chip" data-fg="#ffffff" data-bg="#000000">Classic White</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label>Text Size</label>
+            <div class="segmented" role="group" aria-label="Text size">
+              <button type="button" data-size="1" aria-pressed="false">Small</button>
+              <button type="button" data-size="2" aria-pressed="true">Medium</button>
+              <button type="button" data-size="3" aria-pressed="false">Large</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Clip Orientation</label>
+            <div class="segmented" role="group" aria-label="Screen rotation">
+              <button type="button" data-rot="1" aria-pressed="true">Normal</button>
+              <button type="button" data-rot="3" aria-pressed="false">Flipped 180°</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="field">
+          <div class="field-header">
+            <label for="speedInput">Animation Speed</label>
+            <span id="speedVal" class="hint">55</span>
+          </div>
+          <input id="speedInput" type="range" min="1" max="100" value="55">
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="brightInput">Screen Brightness</label>
+            <span id="brightVal" class="hint">86%</span>
+          </div>
+          <input id="brightInput" type="range" min="10" max="255" value="220">
+        </div>
+      </div>
+
+      <div class="footer-bar">
+        <label class="toggle-label">
+          <input id="liveSyncToggle" type="checkbox" checked>
+          Auto-update board as you edit
+        </label>
+        <div class="btn-row">
+          <span id="toast" class="toast" aria-live="polite"></span>
+          <button id="saveBtn" class="btn-primary" type="button" disabled>Save to Hair Clip</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      text: "HELLO WORLD!",
+      mode: "scroll",
+      fg: "#ff2e97",
+      bg: "#000000",
+      speed: 55,
+      size: 2,
+      brightness: 220,
+      rotation: 1
+    };
+
+    // DOM refs
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const unsupportedBanner = document.getElementById("unsupportedBanner");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const fwBadge = document.getElementById("fwBadge");
+    const batBadge = document.getElementById("batBadge");
+    const toast = document.getElementById("toast");
+
+    const textInput = document.getElementById("textInput");
+    const charCount = document.getElementById("charCount");
+    const fgInput = document.getElementById("fgInput");
+    const bgInput = document.getElementById("bgInput");
+    const speedInput = document.getElementById("speedInput");
+    const speedVal = document.getElementById("speedVal");
+    const brightInput = document.getElementById("brightInput");
+    const brightVal = document.getElementById("brightVal");
+    const liveSyncToggle = document.getElementById("liveSyncToggle");
+
+    const modeBtns = [...document.querySelectorAll("[data-mode]")];
+    const sizeBtns = [...document.querySelectorAll("[data-size]")];
+    const rotBtns = [...document.querySelectorAll("[data-rot]")];
+
+    // Web Serial state
+    let port = null;
+    let reader = null;
+    let writer = null;
+    let readLoopActive = false;
+    let syncTimer = null;
+    let toastTimer = null;
+
+    if (!("serial" in navigator)) {
+      unsupportedBanner.hidden = false;
+      connectBtn.disabled = true;
+    }
+
+    function showToast(msg, isError = false) {
+      toast.textContent = msg;
+      toast.style.color = isError ? "var(--err)" : "var(--ok)";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.textContent = ""; }, 2600);
+    }
+
+    function setConnectionUI(connected, message, isError = false) {
+      statusDot.className = "dot" + (connected ? " connected" : isError ? " error" : "");
+      statusText.textContent = message;
+      connectBtn.hidden = connected;
+      disconnectBtn.hidden = !connected;
+      saveBtn.disabled = !connected;
+      if (!connected) {
+        fwBadge.textContent = "FW: —";
+        batBadge.textContent = "Battery: —";
+      }
+    }
+
+    function syncControlsFromState() {
+      textInput.value = state.text;
+      charCount.textContent = `${state.text.length} / 120`;
+      fgInput.value = state.fg.toLowerCase();
+      bgInput.value = state.bg.toLowerCase();
+      speedInput.value = String(state.speed);
+      speedVal.textContent = String(state.speed);
+      brightInput.value = String(state.brightness);
+      brightVal.textContent = `${Math.round((state.brightness / 255) * 100)}%`;
+
+      modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
+      sizeBtns.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.size) === state.size)));
+      rotBtns.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.rot) === state.rotation)));
+    }
+
+    async function sendJson(obj) {
+      if (!writer) return;
+      const line = JSON.stringify(obj) + "\n";
+      await writer.write(line);
+    }
+
+    async function pushConfigToBoard() {
+      if (!writer) return;
+      try {
+        await sendJson({
+          cmd: "set",
+          text: state.text,
+          mode: state.mode,
+          fg: state.fg,
+          bg: state.bg,
+          speed: state.speed,
+          size: state.size,
+          brightness: state.brightness,
+          rotation: state.rotation
+        });
+      } catch (err) {
+        showToast("Send failed: " + err.message, true);
+      }
+    }
+
+    function scheduleAutoSync() {
+      if (!writer || !liveSyncToggle.checked) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(pushConfigToBoard, 120);
+    }
+
+    function handleIncomingLine(line) {
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        return;
+      }
+
+      if (msg.version) fwBadge.textContent = `FW: v${msg.version}`;
+      if (typeof msg.battery_v === "number") {
+        batBadge.textContent = `Battery: ${msg.battery_v.toFixed(2)}V`;
+      }
+
+      if (msg.type === "config" || msg.type === "ready") {
+        if (typeof msg.text === "string") state.text = msg.text;
+        if (typeof msg.mode === "string") state.mode = msg.mode;
+        if (typeof msg.fg === "string") state.fg = msg.fg;
+        if (typeof msg.bg === "string") state.bg = msg.bg;
+        if (typeof msg.speed === "number") state.speed = msg.speed;
+        if (typeof msg.size === "number") state.size = msg.size;
+        if (typeof msg.brightness === "number") state.brightness = msg.brightness;
+        if (typeof msg.rotation === "number") state.rotation = msg.rotation;
+        syncControlsFromState();
+        resetPreviewAnim();
+      } else if (msg.type === "ok") {
+        showToast("Saved to hair clip!");
+      } else if (msg.type === "error") {
+        showToast(msg.message || "Board error", true);
+      }
+    }
+
+    async function startReadLoop() {
+      const decoder = new TextDecoderStream();
+      const inputDone = port.readable.pipeTo(decoder.writable);
+      reader = decoder.readable.getReader();
+      readLoopActive = true;
+      let buffer = "";
+
+      try {
+        while (readLoopActive) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          let nl;
+          while ((nl = buffer.indexOf("\n")) !== -1) {
+            const line = buffer.slice(0, nl).trim();
+            buffer = buffer.slice(nl + 1);
+            if (line) handleIncomingLine(line);
+          }
+        }
+      } catch (err) {
+        if (readLoopActive) {
+          setConnectionUI(false, "Connection lost: " + err.message, true);
+        }
+      } finally {
+        try { reader.releaseLock(); } catch {}
+        try { await inputDone; } catch {}
+      }
+    }
+
+    async function connectBoard() {
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+
+        const encoder = new TextEncoderStream();
+        encoder.readable.pipeTo(port.writable);
+        writer = encoder.writable.getWriter();
+
+        setConnectionUI(true, "Connected to T-Display-S3 over USB");
+        startReadLoop();
+        await sendJson({ cmd: "get" });
+      } catch (err) {
+        if (err.name !== "NotFoundError") {
+          setConnectionUI(false, "Could not connect: " + err.message, true);
+        }
+      }
+    }
+
+    async function disconnectBoard() {
+      readLoopActive = false;
+      try { if (reader) await reader.cancel(); } catch {}
+      try { if (writer) await writer.close(); } catch {}
+      try { if (port) await port.close(); } catch {}
+      reader = null;
+      writer = null;
+      port = null;
+      setConnectionUI(false, "Disconnected.");
+    }
+
+    connectBtn.addEventListener("click", connectBoard);
+    disconnectBtn.addEventListener("click", disconnectBoard);
+    saveBtn.addEventListener("click", pushConfigToBoard);
+
+    // Control event handlers
+    textInput.addEventListener("input", () => {
+      state.text = textInput.value;
+      charCount.textContent = `${state.text.length} / 120`;
+      resetPreviewAnim();
+      scheduleAutoSync();
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.text = btn.dataset.preset;
+        syncControlsFromState();
+        resetPreviewAnim();
+        scheduleAutoSync();
+      });
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        syncControlsFromState();
+        resetPreviewAnim();
+        scheduleAutoSync();
+      });
+    });
+
+    fgInput.addEventListener("input", () => {
+      state.fg = fgInput.value;
+      scheduleAutoSync();
+    });
+
+    bgInput.addEventListener("input", () => {
+      state.bg = bgInput.value;
+      scheduleAutoSync();
+    });
+
+    document.querySelectorAll("[data-fg]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.fg = btn.dataset.fg;
+        state.bg = btn.dataset.bg;
+        syncControlsFromState();
+        scheduleAutoSync();
+      });
+    });
+
+    sizeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.size = Number(btn.dataset.size);
+        syncControlsFromState();
+        resetPreviewAnim();
+        scheduleAutoSync();
+      });
+    });
+
+    rotBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.rotation = Number(btn.dataset.rot);
+        syncControlsFromState();
+        scheduleAutoSync();
+      });
+    });
+
+    speedInput.addEventListener("input", () => {
+      state.speed = Number(speedInput.value);
+      speedVal.textContent = String(state.speed);
+      scheduleAutoSync();
+    });
+
+    brightInput.addEventListener("input", () => {
+      state.brightness = Number(brightInput.value);
+      brightVal.textContent = `${Math.round((state.brightness / 255) * 100)}%`;
+      scheduleAutoSync();
+    });
+
+    // ---------- Live 320x170 Canvas Preview ----------
+    const canvas = document.getElementById("preview");
+    const ctx = canvas.getContext("2d");
+
+    let scrollX = 330;
+    let bounceX = 12;
+    let bounceDir = 1;
+    let animStart = performance.now();
+    let lastTs = performance.now();
+
+    const sparkles = Array.from({ length: 22 }, () => ({
+      x: 8 + Math.random() * 304,
+      y: 8 + Math.random() * 154,
+      phase: Math.random() * 255,
+      speed: 2 + Math.random() * 5,
+      radius: 2 + Math.random() * 5
+    }));
+
+    function resetPreviewAnim() {
+      scrollX = 330;
+      bounceX = 12;
+      bounceDir = 1;
+      animStart = performance.now();
+    }
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.replace("#", ""), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function lerpRgb(hexA, hexB, t) {
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      const r = Math.round(a[0] + (b[0] - a[0]) * t);
+      const g = Math.round(a[1] + (b[1] - a[1]) * t);
+      const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+      return `rgb(${r}, ${g}, ${bl})`;
+    }
+
+    function getFontPx() {
+      return state.size === 1 ? 26 : state.size === 2 ? 48 : 88;
+    }
+
+    function renderPreview(ts) {
+      const dt = Math.min((ts - lastTs) / 1000, 0.1);
+      lastTs = ts;
+      const elapsed = (ts - animStart) / 1000;
+      const speedNorm = state.speed / 100;
+
+      ctx.save();
+      ctx.globalAlpha = 0.25 + 0.75 * (state.brightness / 255);
+      ctx.fillStyle = state.bg;
+      ctx.fillRect(0, 0, 320, 170);
+
+      if (state.rotation === 3) {
+        ctx.translate(320, 170);
+        ctx.rotate(Math.PI);
+      }
+
+      const fontPx = getFontPx();
+      ctx.font = `700 ${fontPx}px system-ui, -apple-system, sans-serif`;
+      ctx.textBaseline = "middle";
+
+      const txt = state.text || " ";
+      const textW = ctx.measureText(txt).width;
+      const centerY = 85;
+
+      if (state.mode === "scroll") {
+        const pxPerSec = 40 + speedNorm * 280;
+        scrollX -= pxPerSec * dt;
+        if (scrollX < -(textW + 24)) scrollX = 336;
+        ctx.textAlign = "left";
+        ctx.fillStyle = state.fg;
+        ctx.fillText(txt, scrollX, centerY);
+      } else if (state.mode === "flash") {
+        const hz = 0.7 + speedNorm * 5.3;
+        if ((elapsed * hz) % 1 < 0.55) {
+          ctx.textAlign = "center";
+          ctx.fillStyle = state.fg;
+          ctx.fillText(txt, 160, centerY);
+        }
+      } else if (state.mode === "rainbow") {
+        const shouldScroll = textW > 304;
+        let drawX = (320 - textW) / 2;
+        if (shouldScroll) {
+          scrollX -= (35 + speedNorm * 240) * dt;
+          if (scrollX < -(textW + 24)) scrollX = 336;
+          drawX = scrollX;
+        }
+        ctx.textAlign = "left";
+        const baseHue = (elapsed * (60 + speedNorm * 220)) % 360;
+        let cx = drawX;
+        for (let i = 0; i < txt.length; i++) {
+          ctx.fillStyle = `hsl(${(baseHue + i * 24) % 360}, 100%, 55%)`;
+          ctx.fillText(txt[i], cx, centerY);
+          cx += ctx.measureText(txt[i]).width;
+        }
+      } else if (state.mode === "pulse") {
+        const hz = 0.4 + speedNorm * 2.6;
+        const wave = 0.5 + 0.5 * Math.sin(elapsed * hz * Math.PI * 2);
+        ctx.textAlign = "center";
+        ctx.fillStyle = lerpRgb(state.bg, state.fg, 0.12 + 0.88 * wave);
+        ctx.fillText(txt, 160, centerY);
+      } else if (state.mode === "bounce") {
+        const pxPerSec = 35 + speedNorm * 220;
+        if (textW <= 304) {
+          const minX = 8, maxX = 320 - textW - 8;
+          bounceX += bounceDir * pxPerSec * dt;
+          if (bounceX >= maxX) { bounceX = maxX; bounceDir = -1; }
+          else if (bounceX <= minX) { bounceX = minX; bounceDir = 1; }
+          const yOff = Math.sin(elapsed * (2 + speedNorm * 5)) * 18;
+          ctx.textAlign = "left";
+          ctx.fillStyle = state.fg;
+          ctx.fillText(txt, bounceX, centerY + yOff);
+        } else {
+          const minX = 320 - textW - 12, maxX = 12;
+          bounceX += bounceDir * pxPerSec * dt;
+          if (bounceX >= maxX) { bounceX = maxX; bounceDir = -1; }
+          else if (bounceX <= minX) { bounceX = minX; bounceDir = 1; }
+          ctx.textAlign = "left";
+          ctx.fillStyle = state.fg;
+          ctx.fillText(txt, bounceX, centerY);
+        }
+      } else if (state.mode === "sparkle") {
+        const step = 1 + speedNorm * 8;
+        for (const s of sparkles) {
+          s.phase += s.speed + step * dt * 60;
+          if (s.phase > 255) {
+            s.x = 6 + Math.random() * 308;
+            s.y = 6 + Math.random() * 158;
+            s.radius = 2 + Math.random() * 5;
+            s.phase = 0;
+          }
+          const intensity = Math.sin((s.phase / 255) * Math.PI);
+          if (intensity > 0.1) {
+            const r = Math.max(1, s.radius * intensity);
+            ctx.strokeStyle = lerpRgb(state.bg, "#ffffff", intensity);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(s.x - r, s.y);
+            ctx.lineTo(s.x + r, s.y);
+            ctx.moveTo(s.x, s.y - r);
+            ctx.lineTo(s.x, s.y + r);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = state.fg;
+        if (textW > 304) {
+          scrollX -= (35 + speedNorm * 240) * dt;
+          if (scrollX < -(textW + 24)) scrollX = 336;
+          ctx.textAlign = "left";
+          ctx.fillText(txt, scrollX, centerY);
+        } else {
+          ctx.textAlign = "center";
+          ctx.fillText(txt, 160, centerY);
+        }
+      }
+
+      ctx.restore();
+      requestAnimationFrame(renderPreview);
+    }
+
+    syncControlsFromState();
+    requestAnimationFrame(renderPreview);
+  </script>
+</body>
+</html>
